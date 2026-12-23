@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiệp Giáng Sinh Pixel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #070c1f;
+            font-family: "Courier New", monospace;
+            color: #fff;
+        }
+
+        /* Pha 1: Ngụy trang Noel pixel-art có trang trí */
+        #noel-scene {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background:
+                linear-gradient(to bottom, transparent 78%, #dceeff 78%, #b9d7f5 100%),
+                radial-gradient(circle at 50% 18%, #29468a, #070c1f 72%);
+            padding: 20px;
+        }
+
+        /* Dây đèn nháy viền trên */
+        .lights-bar {
+            position: fixed;
+            top: 10px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            padding: 0 12px;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .bulb {
+            width: 12px;
+            height: 16px;
+            border-radius: 2px;
+            animation: bulbBlink 0.9s infinite alternate;
+        }
+
+        .bulb:nth-child(3n+1) { background: #ff5252; box-shadow: 0 0 10px #ff5252; }
+        .bulb:nth-child(3n+2) { background: #ffd54f; box-shadow: 0 0 10px #ffd54f; animation-delay: 0.3s; }
+        .bulb:nth-child(3n)   { background: #4fc3f7; box-shadow: 0 0 10px #4fc3f7; animation-delay: 0.6s; }
+
+        @keyframes bulbBlink {
+            0% { opacity: 0.35; transform: translateY(0); }
+            100% { opacity: 1; transform: translateY(2px); }
+        }
+
+        /* Hạt tuyết vuông đúng chất pixel */
+        .pixel-snow {
+            position: fixed;
+            top: -12px;
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            pointer-events: none;
+            z-index: 2;
+            animation: snowFall linear infinite;
+        }
+
+        @keyframes snowFall {
+            to { transform: translateY(108vh); }
+        }
+
+        .card-wrap {
+            position: relative;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            background: rgba(10, 19, 46, 0.82);
+            border: 4px solid #ffd54f;
+            box-shadow: 0 0 0 4px #c62828, 0 14px 36px rgba(0, 0, 0, 0.55);
+            padding: 18px 22px 22px;
+            max-width: 92vw;
+        }
+
+        .ribbon {
+            background: #d32f2f;
+            color: #fff59d;
+            border: 2px solid #ffd54f;
+            padding: 4px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .tree-box {
+            position: relative;
+            width: min(290px, 72vw);
+            aspect-ratio: 1 / 1;
+            border: 3px solid #90caf9;
+            overflow: hidden;
+            background: #14369e;
+        }
+
+        .tree-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            image-rendering: pixelated;
+            display: block;
+        }
+
+        .title {
+            font-size: clamp(18px, 3.8vw, 26px);
+            color: #ffe082;
+            text-align: center;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: #e3f2fd;
+            text-align: center;
+        }
+
+        .btn-open {
+            padding: 12px 26px;
+            font-size: 16px;
+            font-weight: bold;
+            font-family: inherit;
+            color: #fff;
+            background: linear-gradient(180deg, #ef5350, #b71c1c);
+            border: 3px solid #ffeb3b;
+            box-shadow: 0 4px 0 #7f0000;
+            cursor: pointer;
+        }
+
+        .btn-open:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #7f0000;
+        }
+
+        /* Pha 2: Nhiễu hạt CRT */
+        #crt-scene {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: #000;
+        }
+
+        #crt-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Pha 3: Ảnh nhấp nháy mạnh + rung khung */
+        #scare-scene {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            background: #000;
+        }
+
+        #scare-scene img {
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            display: block;
+            animation: nhapNhayRung 0.08s infinite alternate;
+        }
+
+        @keyframes nhapNhayRung {
+            0% {
+                opacity: 1;
+                filter: brightness(1.6) contrast(1.9);
+                transform: translate(-6px, 4px) scale(1.05);
+            }
+            50% {
+                opacity: 0.12;
+                filter: invert(1);
+                transform: translate(7px, -5px) scale(1.02);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(0, 0) scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="noel-scene">
+        <div class="lights-bar" id="lights-bar"></div>
+
+        <div class="card-wrap">
+            <div class="ribbon">★ NOEL 2026 ★</div>
+            <div class="tree-box">
+                <img id="tree-img" alt="Cây thông Noel pixel">
+            </div>
+            <div class="title">CHÚC MỪNG GIÁNG SINH</div>
+            <div class="subtitle">Bấm nút để thắp sáng đèn và nhận quà bất ngờ</div>
+            <button class="btn-open" id="btn-open">THẮP ĐÈN NHẬN QUÀ</button>
+        </div>
+    </div>
+
+    <div id="crt-scene">
+        <canvas id="crt-canvas"></canvas>
+    </div>
+
+    <div id="scare-scene">
+        <img id="scare-img" alt="Ảnh nhấp nháy">
+    </div>
+
+    <audio id="bgm-noel" loop preload="auto"></audio>
+    <audio id="bgm-scare" loop preload="auto"></audio>
+
+    <script>
+        // --- CẤU HÌNH NHANH TRÊN GITHUB ---
+        const TREE_IMAGE_URL = "https://sketchar.io/img/w1280/2024/December/28/resize-676f7f2f3caed7e213951eb7.jpg";
+        const SCARE_IMAGE_URL = "https://genk.mediacdn.vn/2018/6/15/7-15290319533661918916725.jpg";
+        const NOEL_AUDIO_FILE = "nhacgiangsinh.mp3";
+        const SCARE_AUDIO_FILE = "doama.mp3";
+        const CRT_DURATION_MS = 450;
+        const SNOW_COUNT = 32;
+        const BULB_COUNT = 18;
+        // -----------------------------------
+
+        const noelScene = document.getElementById("noel-scene");
+        const crtScene = document.getElementById("crt-scene");
+        const scareScene = document.getElementById("scare-scene");
+        const canvas = document.getElementById("crt-canvas");
+        const ctx = canvas.getContext("2d");
+        const bgmNoel = document.getElementById("bgm-noel");
+        const bgmScare = document.getElementById("bgm-scare");
+
+        let triggered = false;
+        let noiseTimer = null;
+
+        document.getElementById("tree-img").src = TREE_IMAGE_URL;
+        document.getElementById("scare-img").src = SCARE_IMAGE_URL;
+        bgmNoel.src = NOEL_AUDIO_FILE;
+        bgmScare.src = SCARE_AUDIO_FILE;
+
+        // Dựng dây đèn nháy viền trên
+        const lightsBar = document.getElementById("lights-bar");
+        for (let i = 0; i < BULB_COUNT; i++) {
+            const bulb = document.createElement("span");
+            bulb.className = "bulb";
+            lightsBar.appendChild(bulb);
+        }
+
+        // Dựng tuyết rơi vuông pixel
+        for (let i = 0; i < SNOW_COUNT; i++) {
+            const flake = document.createElement("div");
+            flake.className = "pixel-snow";
+            flake.style.left = (Math.random() * 100) + "vw";
+            const size = Math.random() > 0.5 ? 8 : 5;
+            flake.style.width = size + "px";
+            flake.style.height = size + "px";
+            flake.style.opacity = (Math.random() * 0.6 + 0.35).toFixed(2);
+            flake.style.animationDuration = (Math.random() * 5 + 4) + "s";
+            flake.style.animationDelay = (-Math.random() * 6) + "s";
+            noelScene.appendChild(flake);
+        }
+
+        function batNhacNoel() {
+            if (triggered) return;
+            bgmNoel.volume = 0.7;
+            bgmNoel.play().catch(() => {});
+        }
+
+        // Thử phát nhạc Noel ngay khi vào trang, dự phòng khi chạm đầu tiên
+        window.addEventListener("load", batNhacNoel);
+        ["click", "touchstart", "keydown"].forEach((ev) => {
+            document.addEventListener(ev, batNhacNoel, { once: true });
+        });
+
+        function veNhieuCRT() {
+            canvas.width = 240;
+            canvas.height = 135;
+            const imgData = ctx.createImageData(canvas.width, canvas.height);
+            const data = imgData.data;
+
+            noiseTimer = setInterval(() => {
+                for (let i = 0; i < data.length; i += 4) {
+                    const v = Math.random() * 255;
+                    data[i] = v;
+                    data[i + 1] = v;
+                    data[i + 2] = v;
+                    data[i + 3] = 255;
+                }
+                ctx.putImageData(imgData, 0, 0);
+            }, 35);
+        }
+
+        document.getElementById("btn-open").addEventListener("click", () => {
+            triggered = true;
+
+            // Tắt hẳn nhạc Noel đánh lừa và reset về đầu
+            bgmNoel.pause();
+            bgmNoel.currentTime = 0;
+
+            // Bật nhạc jumpscare tối đa âm lượng
+            bgmScare.volume = 1.0;
+            bgmScare.play().catch(() => {});
+
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+
+            noelScene.style.display = "none";
+            crtScene.style.display = "block";
+            veNhieuCRT();
+
+            setTimeout(() => {
+                clearInterval(noiseTimer);
+                crtScene.style.display = "none";
+                scareScene.style.display = "block";
+            }, CRT_DURATION_MS);
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                triggered = false;
+                clearInterval(noiseTimer);
+                bgmScare.pause();
+                bgmScare.currentTime = 0;
+                scareScene.style.display = "none";
+                crtScene.style.display = "none";
+                noelScene.style.display = "flex";
+                batNhacNoel();
+            }
+        });
+    </script>
+</body>
+</html>
