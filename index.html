@@ -15,7 +15,6 @@
             color: #fff;
         }
 
-        /* Pha 1: Ngụy trang Noel pixel-art có trang trí */
         #noel-scene {
             position: relative;
             width: 100vw;
@@ -31,7 +30,6 @@
             padding: 20px;
         }
 
-        /* Dây đèn nháy viền trên */
         .lights-bar {
             position: fixed;
             top: 10px;
@@ -60,7 +58,6 @@
             100% { opacity: 1; transform: translateY(2px); }
         }
 
-        /* Hạt tuyết vuông đúng chất pixel */
         .pixel-snow {
             position: fixed;
             top: -12px;
@@ -146,7 +143,6 @@
             box-shadow: 0 1px 0 #7f0000;
         }
 
-        /* Pha 2: Nhiễu hạt CRT */
         #crt-scene {
             display: none;
             position: fixed;
@@ -161,7 +157,6 @@
             display: block;
         }
 
-        /* Pha 3: Ảnh nhấp nháy mạnh + rung khung */
         #scare-scene {
             display: none;
             position: fixed;
@@ -219,8 +214,8 @@
         <img id="scare-img" alt="Ảnh nhấp nháy">
     </div>
 
-    <audio id="bgm-noel" loop preload="auto"></audio>
-    <audio id="bgm-scare" loop preload="auto"></audio>
+    <audio id="bgm-noel" autoplay loop playsinline preload="auto"></audio>
+    <audio id="bgm-scare" loop playsinline preload="auto"></audio>
 
     <script>
         // --- CẤU HÌNH NHANH TRÊN GITHUB ---
@@ -243,13 +238,13 @@
 
         let triggered = false;
         let noiseTimer = null;
+        let retryTimer = null;
 
         document.getElementById("tree-img").src = TREE_IMAGE_URL;
         document.getElementById("scare-img").src = SCARE_IMAGE_URL;
         bgmNoel.src = NOEL_AUDIO_FILE;
         bgmScare.src = SCARE_AUDIO_FILE;
 
-        // Dựng dây đèn nháy viền trên
         const lightsBar = document.getElementById("lights-bar");
         for (let i = 0; i < BULB_COUNT; i++) {
             const bulb = document.createElement("span");
@@ -257,7 +252,6 @@
             lightsBar.appendChild(bulb);
         }
 
-        // Dựng tuyết rơi vuông pixel
         for (let i = 0; i < SNOW_COUNT; i++) {
             const flake = document.createElement("div");
             flake.className = "pixel-snow";
@@ -271,16 +265,46 @@
             noelScene.appendChild(flake);
         }
 
-        function batNhacNoel() {
+        function thuPhatNhacNoel() {
             if (triggered) return;
+            bgmNoel.muted = false;
             bgmNoel.volume = 0.7;
-            bgmNoel.play().catch(() => {});
+
+            const p = bgmNoel.play();
+            if (p && typeof p.catch === "function") {
+                p.catch(() => {
+                    // Nếu trình duyệt chặn có tiếng, giữ audio chạy ngầm muted rồi thử bật tiếng lại
+                    bgmNoel.muted = true;
+                    bgmNoel.play().catch(() => {});
+                });
+            }
         }
 
-        // Thử phát nhạc Noel ngay khi vào trang, dự phòng khi chạm đầu tiên
-        window.addEventListener("load", batNhacNoel);
-        ["click", "touchstart", "keydown"].forEach((ev) => {
-            document.addEventListener(ev, batNhacNoel, { once: true });
+        document.addEventListener("DOMContentLoaded", thuPhatNhacNoel);
+        window.addEventListener("load", thuPhatNhacNoel);
+
+        // Thử bỏ muted định kỳ trong vài giây đầu nếu trình duyệt nới lỏng quyền âm thanh
+        retryTimer = setInterval(() => {
+            if (triggered) {
+                clearInterval(retryTimer);
+                return;
+            }
+            if (bgmNoel.muted) {
+                bgmNoel.muted = false;
+                bgmNoel.play().catch(() => {
+                    bgmNoel.muted = true;
+                });
+            }
+        }, 1200);
+
+        // Dự phòng khi chạm/click lần đầu bất kỳ đâu trên trang
+        ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => {
+            document.addEventListener(ev, () => {
+                if (triggered) return;
+                bgmNoel.muted = false;
+                bgmNoel.volume = 0.7;
+                bgmNoel.play().catch(() => {});
+            }, { once: true });
         });
 
         function veNhieuCRT() {
@@ -303,12 +327,12 @@
 
         document.getElementById("btn-open").addEventListener("click", () => {
             triggered = true;
+            clearInterval(retryTimer);
 
-            // Tắt hẳn nhạc Noel đánh lừa và reset về đầu
             bgmNoel.pause();
             bgmNoel.currentTime = 0;
 
-            // Bật nhạc jumpscare tối đa âm lượng
+            bgmScare.muted = false;
             bgmScare.volume = 1.0;
             bgmScare.play().catch(() => {});
 
@@ -336,7 +360,7 @@
                 scareScene.style.display = "none";
                 crtScene.style.display = "none";
                 noelScene.style.display = "flex";
-                batNhacNoel();
+                thuPhatNhacNoel();
             }
         });
     </script>
